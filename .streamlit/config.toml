@@ -1,0 +1,2 @@
+[server]
+maxUploadSize = 2  # MB, matches the CV limit in app.py
