@@ -13,6 +13,15 @@ from mentor.llm import LLMError, chat_stream, generate_profile, suggest_updates
 
 st.set_page_config(page_title="CS Career Mentor", page_icon="🧭", layout="centered")
 
+# Hide the Share / star / GitHub / edit icons that Streamlit Community Cloud adds to the
+# top-right toolbar. The sidebar toggle stays, so navigation still works on mobile.
+st.html(
+    """<style>
+    [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], .stAppDeployButton,
+    [data-testid="stMainMenu"], #MainMenu { display: none !important; }
+    </style>"""
+)
+
 # ------------------------------------------------------------------ state
 PROCESS = [  # the explicit, numbered journey shown at the top of every page
     ("account", "Sign up"),
