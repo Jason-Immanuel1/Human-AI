@@ -1,11 +1,15 @@
 """Groq LLM helpers: profile generation, collaborative chat, and chat-driven updates."""
 
 import json
+import logging
 import os
 
 import streamlit as st
 
 from mentor.questions import format_answers
+
+log = logging.getLogger("mentor.llm")
+UNAVAILABLE = "Your mentor is unavailable right now. Please try again later."
 
 # Groq retires models over time; list current ones with `Groq().models.list()`.
 MODEL = "openai/gpt-oss-120b"
@@ -81,9 +85,6 @@ class LLMError(Exception):
 
 
 def get_api_key() -> str | None:
-    key = st.session_state.get("user_api_key")
-    if key:
-        return key
     try:
         key = st.secrets.get("GROQ_API_KEY")
     except Exception:  # no secrets.toml present
@@ -96,20 +97,21 @@ def _client():
 
     key = get_api_key()
     if not key:
-        raise LLMError("No Groq API key found. Add one in the sidebar or in .streamlit/secrets.toml.")
+        log.error("GROQ_API_KEY is not set (add it to .streamlit/secrets.toml or app secrets).")
+        raise LLMError(UNAVAILABLE)
     return Groq(api_key=key)
 
 
 def _friendly(exc: Exception) -> LLMError:
+    """User-facing message; technical details go to the server log only."""
     import groq
 
-    if isinstance(exc, groq.AuthenticationError):
-        return LLMError("Groq rejected the API key. Check it at https://console.groq.com/keys.")
+    log.error("Groq call failed: %r", exc)
     if isinstance(exc, groq.RateLimitError):
-        return LLMError("The free Groq rate limit was hit. Wait a minute and try again.")
+        return LLMError("Your mentor is a bit busy right now. Wait a minute and try again.")
     if isinstance(exc, groq.APIConnectionError):
-        return LLMError("Couldn't reach Groq. Check your internet connection.")
-    return LLMError(f"The AI service returned an error: {exc}")
+        return LLMError("Couldn't reach your mentor. Check your internet connection and try again.")
+    return LLMError(UNAVAILABLE)
 
 
 def _json_call(system: str, user: str, temperature: float = 0.4) -> dict:
@@ -132,7 +134,8 @@ def _json_call(system: str, user: str, temperature: float = 0.4) -> dict:
                 return data
         except json.JSONDecodeError:
             pass
-    raise LLMError("The AI returned an unexpected format. Raw response:\n\n" + last_raw)
+    log.error("Unparseable JSON from model: %s", last_raw[:2000])
+    raise LLMError("Your mentor got a bit muddled. Please try again.")
 
 
 def _list(value) -> list:

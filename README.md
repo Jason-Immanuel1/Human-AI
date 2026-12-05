@@ -23,8 +23,9 @@ pip install -r requirements.txt
 
 Get a free API key at https://console.groq.com/keys, then either:
 - copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and paste the key, or
-- set the `GROQ_API_KEY` environment variable, or
-- paste it into the app's sidebar.
+- set the `GROQ_API_KEY` environment variable.
+
+If the key is missing or the AI call fails, users only see a short "mentor unavailable" message. The details go to the server log (the terminal locally, or **Manage app → logs** on Streamlit Cloud). `.streamlit/config.toml` also hides Streamlit's developer toolbar and error tracebacks.
 
 ## Run
 

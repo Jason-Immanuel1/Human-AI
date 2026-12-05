@@ -9,7 +9,7 @@ from mentor import auth
 from mentor import plan as P
 from mentor import questions as Q
 from mentor.cv_parser import CVParseError, extract_text
-from mentor.llm import LLMError, chat_stream, generate_profile, get_api_key, suggest_updates
+from mentor.llm import LLMError, chat_stream, generate_profile, suggest_updates
 
 st.set_page_config(page_title="CS Career Mentor", page_icon="🧭", layout="centered")
 
@@ -121,14 +121,8 @@ with st.sidebar:
     for key, label in NAV:
         st.button(label, key=f"nav_{key}", on_click=go, args=(key,), disabled=not reachable(key),
                   width="stretch", type="primary" if S.step == key else "secondary")
-    st.divider()
-    if get_api_key():
-        st.success("AI connected (Groq)", icon="✅")
-    else:
-        st.warning("No Groq API key set", icon="🔑")
-        st.text_input("Paste a free Groq API key", type="password", key="user_api_key",
-                      help="Get one free at https://console.groq.com/keys")
     if authed():
+        st.divider()
         st.button("↺ Start over", on_click=reset_progress, width="stretch",
                   help="Clears your quiz, profile, plan and chat")
         st.button("Sign out" if S.user else "Leave guest mode", on_click=sign_out, width="stretch")
@@ -334,9 +328,7 @@ def page_cv():
         except CVParseError as e:
             st.error(str(e))
     if S.cv_text:
-        st.success(f"Read **{S.cv_name}** ({len(S.cv_text):,} characters).")
-        with st.expander("Preview extracted text"):
-            st.text(S.cv_text[:2000] + ("…" if len(S.cv_text) > 2000 else ""))
+        st.success(f"Added **{S.cv_name}**.")
         if st.button("Remove CV"):
             S.cv_text, S.cv_name = None, None
             st.rerun()
@@ -387,10 +379,6 @@ def build_feedback(p: dict) -> str:
 
 
 def run_generation():
-    if not get_api_key():
-        st.error("Add a free Groq API key in the sidebar (get one at https://console.groq.com/keys), then try again.")
-        st.button("Try again", type="primary")
-        return False
     msg = "Your mentor is reworking your profile with your feedback…" if S.regen_feedback \
         else "Your mentor is reading your answers…"
     with st.spinner(msg):

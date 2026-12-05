@@ -1,2 +1,6 @@
 [server]
 maxUploadSize = 2  # MB, matches the CV limit in app.py
+
+[client]
+toolbarMode = "minimal"      # hide Streamlit's Deploy button and developer menu
+showErrorDetails = "none"    # never show tracebacks to users (they still go to the server log)
